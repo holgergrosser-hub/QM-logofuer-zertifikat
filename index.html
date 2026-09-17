@@ -256,7 +256,7 @@
                 <div class="step">
                     <h4>✉️ Schritt 4: E-Mail des Kunden (optional)</h4>
                     <input type="text" id="f-email" maxlength="200" placeholder="kontakt@kunde.de" autocomplete="off">
-                    <div class="example">Wird nirgends gespeichert – dient nur dazu, die fertige Mail mit dem Kundenlink zu öffnen.</div>
+                    <div class="example">Wird nirgends gespeichert – dient nur dazu, den fertigen Gmail-Entwurf mit dem Kundenlink zu öffnen.</div>
                 </div>
 
                 <button class="generate-btn" onclick="generateLogo()" id="generate-button">🔄 Logo und Badges erstellen</button>
@@ -305,7 +305,7 @@
                     <h4>✉️ Link für den Kunden</h4>
                     <div class="example" style="margin-bottom:10px;">Der Kunde öffnet diesen Link und lädt sein Paket selbst herunter – ohne etwas eingeben zu müssen.</div>
                     <input type="text" id="customer-link" readonly onclick="this.select()">
-                    <button class="download-btn" style="margin:10px 6px 0 0;" onclick="openMail()">✉️ E-Mail an Kunden öffnen</button>
+                    <button class="download-btn" style="margin:10px 6px 0 0;" onclick="openMail()">✉️ E-Mail in Gmail öffnen</button>
                     <button class="download-btn copy-btn" style="margin:10px 6px 0 0;" onclick="copyCustomerLink(this)">📋 Kundenlink kopieren</button>
                     <button class="download-btn copy-btn" style="margin:10px 0 0 0;" onclick="copyMailText(this)">📋 Mailtext kopieren</button>
                     <div class="example" style="margin-top:10px;">Die Mail enthält den Link und bittet um die Freigabe fürs Register. Die Antwort vermerken Sie von Hand.</div>
@@ -362,6 +362,7 @@
             phone: '+49 1579 2316673',
             phoneLink: '+4915792316673',
             email: 'holger.grosser@iso9001.info',
+            gmailAccount: 'holger.grosser@iso9001.info',
             privacy: 'https://qm-guru.de/sonstiges/datenschutz/',
             imprint: 'https://qm-guru.de/impressum/'
         };
@@ -666,7 +667,11 @@ ${open('display:inline-flex;flex-direction:column;align-items:center;text-align:
             const to = document.getElementById('f-email').value.trim();
             if (to && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) { showMessage('Die E-Mail-Adresse sieht nicht richtig aus.'); return; }
             showMessage('');
-            location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(mailSubject())}&body=${encodeURIComponent(mailBody())}`;
+            // Öffnet Gmail im Browser direkt im Absender-Konto (profile.gmailAccount) als neuen Entwurf
+            const url = 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(profile.gmailAccount) +
+                '&view=cm&fs=1&tf=1&to=' + encodeURIComponent(to) +
+                '&su=' + encodeURIComponent(mailSubject()) + '&body=' + encodeURIComponent(mailBody());
+            window.open(url, '_blank', 'noopener');
         }
 
         function copyMailText(btn) { copyText(mailBody(), btn); }
