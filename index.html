@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OnlineCert QR-Code Logo Generator</title>
     <script type='text/javascript' src='https://api.netlify.com/hcipOFsW1LwlctI-reoT-0l5vUWH5nAt8wvJO06hZvPZJAvwovd6JOgn6BRiqh0E2i87pzAaXkN6rg0V-j-K2GdB408172y7HbG7iDBgICepwaL_25mTC5XXrglTVQ2KLmj7MQx5qB9QQgSdC5POlAuQMyR4NgZTV1dGL3i9rZToHzRL7CmVb4PyFMLr6cRi0he8WzJ4N3A6xy_7Fjo5ZGtcpYggNaj5NWOp8zhS4Z_HopOzpa7UJG68ICn7eSA0zN2Y1V5nqM3Bdf_Jb-JxslSDHyJnK3sSBvaEiTghTmz-5mnkBB-G4dOopqUp1TsdTIbPZOIknR99qaEZ_BjPnD_NWsmJCuzYisD7M0g_rE0TYIJT2B1khYtakP1xGwFIpxIhbwoZrECyxEeBkwMVOdTWTzcdQ7V0Qb2EPlOlEEXgsv5MrGsSEu45eAVo_mY1pF7-CbZRWTw5sJ7R-L9fd5fKgglIcNJuoEuLMBGmASY1TfPx502wwzd4jT_0_WiLykR9-DQIkULy-lyUNkEF'></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -48,7 +49,7 @@
             font-weight: 600;
             color: #333;
         }
-        input[type="text"], select {
+        input[type="text"], input[type="date"], select {
             width: 100%;
             padding: 15px;
             border: 2px solid #e0e0e0;
@@ -58,7 +59,7 @@
             box-sizing: border-box;
             background: white;
         }
-        input[type="text"]:focus, select:focus {
+        input[type="text"]:focus, input[type="date"]:focus, select:focus {
             outline: none;
             border-color: #4285f4;
         }
@@ -167,265 +168,484 @@
             color: #666;
             font-style: italic;
         }
+        .zip-btn { background: #1b4f94; font-size: 16px; font-weight: 600; padding: 15px 28px; }
+        .zip-btn:hover { background: #163f76; }
+        .copy-btn { background: #64748b; }
+        .copy-btn:hover { background: #475569; }
+        .preview-section h3 { margin: 36px 0 6px; }
+        .badge-card { border: 1px solid #e0e0e0; border-radius: 10px; padding: 16px; margin: 16px 0; }
+        .badge-title { font-weight: 600; color: #333; margin-bottom: 12px; text-align: left; }
+        .badge-stage { background: #eef2f7; border-radius: 8px; padding: 20px; margin-bottom: 10px; overflow: auto; text-align: left; }
+        .message { background: #fff4e5; border: 1px solid #f5c98a; color: #8a5300; border-radius: 8px; padding: 12px 15px; margin-top: 20px; }
+        #preview-canvas { height: auto; }
+        @media (max-width: 600px) { .content { padding: 20px; } }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🏆 OnlineCert Logo Generator</h1>
-            <p>Professionelle Logos mit individuellen QR-Codes</p>
+            <h1 id="page-title">🏆 OnlineCert Logo Generator</h1>
+            <p id="page-sub">Zertifikatslogo als Bild, HTML-Badge und ZIP-Paket</p>
         </div>
-        
+
         <div class="content">
-            <div class="step">
-                <h4>📋 Schritt 1: Logo-Variante auswählen</h4>
-                <select id="logo-select" onchange="loadSelectedLogo()">
-                    <option value="9001-DE" selected>ISO 9001:2015 - Deutsch</option>
-                    <option value="14001-DE">ISO 14001:2015 - Deutsch</option>
-                    <option value="45001-DE">ISO 45001:2018 - Deutsch</option>
-                    <option value="9001-EN">ISO 9001:2015 - English</option>
-                    <option value="14001-EN">ISO 14001:2015 - English</option>
-                    <option value="45001-EN">ISO 45001:2018 - English</option>
-                    <option value="9001-ES">ISO 9001:2015 - Español</option>
-                    <option value="14001-ES">ISO 14001:2015 - Español</option>
-                    <option value="45001-ES">ISO 45001:2018 - Español</option>
-                    <option value="9001-FR">ISO 9001:2015 - Français</option>
-                    <option value="14001-FR">ISO 14001:2015 - Français</option>
-                    <option value="45001-FR">ISO 45001:2018 - Français</option>
-                </select>
-                
-                <div class="logo-info">
-                    💡 <strong>Info:</strong> Logo-Dateien liegen im <code>/logos/</code> Ordner.
+            <div id="editor">
+                <div class="step">
+                    <h4>📋 Schritt 1: Logo-Variante auswählen</h4>
+                    <select id="logo-select" onchange="loadSelectedLogo()">
+                        <option value="9001-DE" selected>ISO 9001:2015 - Deutsch</option>
+                        <option value="14001-DE">ISO 14001:2015 - Deutsch</option>
+                        <option value="45001-DE">ISO 45001:2018 - Deutsch</option>
+                        <option value="9001-EN">ISO 9001:2015 - English</option>
+                        <option value="14001-EN">ISO 14001:2015 - English</option>
+                        <option value="45001-EN">ISO 45001:2018 - English</option>
+                        <option value="9001-ES">ISO 9001:2015 - Español</option>
+                        <option value="14001-ES">ISO 14001:2015 - Español</option>
+                        <option value="45001-ES">ISO 45001:2018 - Español</option>
+                        <option value="9001-FR">ISO 9001:2015 - Français</option>
+                        <option value="14001-FR">ISO 14001:2015 - Français</option>
+                        <option value="45001-FR">ISO 45001:2018 - Français</option>
+                    </select>
+                    <div class="logo-info">
+                        💡 <strong>Info:</strong> Logo-Dateien liegen im <code>/logos/</code> Ordner.
+                    </div>
+                    <img id="logo-preview" class="logo-preview" style="display: none;" alt="Logo Vorschau">
+                    <div id="logo-status" class="loading">Logo wird geladen...</div>
                 </div>
-                
-                <img id="logo-preview" class="logo-preview" style="display: none;" alt="Logo Vorschau">
-                <div id="logo-status" class="loading">Logo wird geladen...</div>
+
+                <div class="step">
+                    <h4>🔗 Schritt 2: Validierungs-URL eingeben</h4>
+                    <input type="text" id="validation-url" placeholder="https://www.virtualbadge.io/certificate-validator?credential=...">
+                    <div class="example">Beispiel: https://www.virtualbadge.io/certificate-validator?credential=097e7822-...</div>
+                </div>
+
+                <div class="step">
+                    <h4>📅 Schritt 3: Gültig bis</h4>
+                    <input type="date" id="valid-until">
+                    <div class="example">Ablaufdatum des Zertifikats – erscheint auf Bild und HTML-Badge.</div>
+                </div>
+
+                <button class="generate-btn" onclick="generateLogo()" id="generate-button">🔄 Logo und Badges erstellen</button>
             </div>
 
-            <div class="step">
-                <h4>🔗 Schritt 2: Validierungs-URL eingeben</h4>
-                <input type="text" id="validation-url" placeholder="https://script.google.com/macros/s/.../exec?verify=OC-202512-1234">
-                <div class="example">Beispiel: https://script.google.com/macros/s/ABC.../exec?verify=OC-202512-1234</div>
-            </div>
-            
-            <button class="generate-btn" onclick="generateLogo()" id="generate-button">🔄 Logo mit QR-Code erstellen</button>
-            
+            <div id="message" class="message" style="display:none;"></div>
+
             <div class="preview-section" id="preview-section">
-                <h3>📋 Vorschau:</h3>
-                <canvas id="preview-canvas"></canvas>
-                
-                <div class="url-display" id="url-display"></div>
-                
                 <div class="download-buttons">
-                    <button class="download-btn" onclick="downloadLogo('png')">📥 PNG herunterladen</button>
-                    <button class="download-btn" onclick="downloadLogo('jpg')">📥 JPG herunterladen</button>
+                    <button class="download-btn zip-btn" onclick="downloadZip()">📦 Alles als ZIP herunterladen</button>
+                    <div class="example">Enthält PNG, JPG, drei HTML-Badges und eine Einbauanleitung.</div>
+                </div>
+
+                <h3>🖼️ Bild (PNG / JPG)</h3>
+                <canvas id="preview-canvas"></canvas>
+                <div class="download-buttons">
+                    <button class="download-btn" onclick="downloadLogo('png')">📥 PNG</button>
+                    <button class="download-btn" onclick="downloadLogo('jpg')">📥 JPG</button>
+                </div>
+
+                <h3>🌐 HTML-Badges für die Homepage</h3>
+                <p class="example">Jedes Badge ist ein Link auf die Validierungsseite – zum Testen anklicken.</p>
+
+                <div class="badge-card">
+                    <div class="badge-title">Variante A – Horizontal</div>
+                    <div class="badge-stage" id="stage-A"></div>
+                    <button class="download-btn" onclick="downloadHtml('A')">📥 HTML</button>
+                    <button class="download-btn copy-btn" onclick="copyHtml('A', this)">📋 Code kopieren</button>
+                </div>
+                <div class="badge-card">
+                    <div class="badge-title">Variante B – Horizontal mit QR-Code</div>
+                    <div class="badge-stage" id="stage-B"></div>
+                    <button class="download-btn" onclick="downloadHtml('B')">📥 HTML</button>
+                    <button class="download-btn copy-btn" onclick="copyHtml('B', this)">📋 Code kopieren</button>
+                </div>
+                <div class="badge-card">
+                    <div class="badge-title">Variante C – Kompakt (Footer / Seitenleiste)</div>
+                    <div class="badge-stage" id="stage-C"></div>
+                    <button class="download-btn" onclick="downloadHtml('C')">📥 HTML</button>
+                    <button class="download-btn copy-btn" onclick="copyHtml('C', this)">📋 Code kopieren</button>
+                </div>
+
+                <div class="url-display" id="url-display"></div>
+
+                <div class="step" id="customer-link-box">
+                    <h4>✉️ Link für den Kunden</h4>
+                    <div class="example" style="margin-bottom:10px;">Der Kunde öffnet diesen Link und lädt sein Paket selbst herunter – ohne etwas eingeben zu müssen.</div>
+                    <input type="text" id="customer-link" readonly onclick="this.select()">
+                    <button class="download-btn copy-btn" style="margin:10px 0 0 0;" onclick="copyCustomerLink(this)">📋 Kundenlink kopieren</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Versteckter Canvas für QR-Code -->
     <canvas id="qr-canvas" style="display: none;"></canvas>
 
     <script>
         let currentUrl = '';
+        let currentValid = '';      // ISO-Datum JJJJ-MM-TT
         let logoImage = null;
         let selectedLogoType = '9001-DE';
+        let customerMode = false;
+        let badgeHtml = { A: '', B: '', C: '' };
 
-        // Logo-Pfade
-const logoConfig = {
-    // === Deutsch ===
-    '9001-DE':  { path: './logos/onlinecert-9001-de.png',  name: 'ISO 9001:2015 - Deutsch',  label: 'QM-System ISO9001:2015' },
-    '14001-DE': { path: './logos/onlinecert-14001-de.png', name: 'ISO 14001:2015 - Deutsch', label: 'UM-System ISO14001:2015' },
-    '45001-DE': { path: './logos/onlinecert-45001-de.png', name: 'ISO 45001:2018 - Deutsch', label: 'AM-System ISO45001:2018' },
+        const texts = {
+            DE: { valid: 'Gültig bis',       verify: 'Zertifikat verifizieren', scan: 'Per QR-Code verifizieren',  title: 'Zertifikat online verifizieren', qrAlt: 'QR-Code zur Zertifikatsprüfung' },
+            EN: { valid: 'Valid until',      verify: 'Verify certificate',      scan: 'Scan QR code to verify',    title: 'Verify certificate online',      qrAlt: 'QR code for certificate verification' },
+            ES: { valid: 'Válido hasta',     verify: 'Verificar certificado',   scan: 'Verificar con código QR',   title: 'Verificar certificado en línea', qrAlt: 'Código QR para verificar el certificado' },
+            FR: { valid: "Valable jusqu'au", verify: 'Vérifier le certificat',  scan: 'Vérifier via le code QR',   title: 'Vérifier le certificat en ligne', qrAlt: 'Code QR de vérification du certificat' }
+        };
 
-    // === English ===
-    '9001-EN':  { path: './logos/onlinecert-9001-en.png',  name: 'ISO 9001:2015 - English',  label: 'QM-System ISO9001:2015' },
-    '14001-EN': { path: './logos/onlinecert-14001-en.png', name: 'ISO 14001:2015 - English', label: 'EM-System ISO14001:2015' },
-    '45001-EN': { path: './logos/onlinecert-45001-en.png', name: 'ISO 45001:2018 - English', label: 'OH&S-System ISO45001:2018' },
+        const logoConfig = {
+            '9001-DE':  { path: './logos/onlinecert-9001-de.png',  name: 'ISO 9001:2015 - Deutsch',   sys: 'QM-System',       norm: 'ISO 9001:2015' },
+            '14001-DE': { path: './logos/onlinecert-14001-de.png', name: 'ISO 14001:2015 - Deutsch',  sys: 'UM-System',       norm: 'ISO 14001:2015' },
+            '45001-DE': { path: './logos/onlinecert-45001-de.png', name: 'ISO 45001:2018 - Deutsch',  sys: 'AM-System',       norm: 'ISO 45001:2018' },
+            '9001-EN':  { path: './logos/onlinecert-9001-en.png',  name: 'ISO 9001:2015 - English',   sys: 'QM System',       norm: 'ISO 9001:2015' },
+            '14001-EN': { path: './logos/onlinecert-14001-en.png', name: 'ISO 14001:2015 - English',  sys: 'EM System',       norm: 'ISO 14001:2015' },
+            '45001-EN': { path: './logos/onlinecert-45001-en.png', name: 'ISO 45001:2018 - English',  sys: 'OH&S System',     norm: 'ISO 45001:2018' },
+            '9001-ES':  { path: './logos/onlinecert-9001-es.png',  name: 'ISO 9001:2015 - Español',   sys: 'Sistema SGC',     norm: 'ISO 9001:2015' },
+            '14001-ES': { path: './logos/onlinecert-14001-es.png', name: 'ISO 14001:2015 - Español',  sys: 'Sistema SGA',     norm: 'ISO 14001:2015' },
+            '45001-ES': { path: './logos/onlinecert-45001-es.png', name: 'ISO 45001:2018 - Español',  sys: 'Sistema SG-SST',  norm: 'ISO 45001:2018' },
+            '9001-FR':  { path: './logos/onlinecert-9001-fr.png',  name: 'ISO 9001:2015 - Français',  sys: 'Système SMQ',     norm: 'ISO 9001:2015' },
+            '14001-FR': { path: './logos/onlinecert-14001-fr.png', name: 'ISO 14001:2015 - Français', sys: 'Système SME',     norm: 'ISO 14001:2015' },
+            '45001-FR': { path: './logos/onlinecert-45001-fr.png', name: 'ISO 45001:2018 - Français', sys: 'Système SMS',     norm: 'ISO 45001:2018' }
+        };
 
-    // === Español ===
-    '9001-ES':  { path: './logos/onlinecert-9001-es.png',  name: 'ISO 9001:2015 - Español',  label: 'Sistema SGC ISO9001:2015' },
-    '14001-ES': { path: './logos/onlinecert-14001-es.png', name: 'ISO 14001:2015 - Español', label: 'Sistema SGA ISO14001:2015' },
-    '45001-ES': { path: './logos/onlinecert-45001-es.png', name: 'ISO 45001:2018 - Español', label: 'Sistema SG-SST ISO45001:2018' },
+        function lang() { return selectedLogoType.split('-')[1]; }
+        function cfg()  { return logoConfig[selectedLogoType]; }
 
-    // === Français ===
-    '9001-FR':  { path: './logos/onlinecert-9001-fr.png',  name: 'ISO 9001:2015 - Français',  label: 'Système SMQ ISO9001:2015' },
-    '14001-FR': { path: './logos/onlinecert-14001-fr.png', name: 'ISO 14001:2015 - Français', label: 'Système SME ISO14001:2015' },
-    '45001-FR': { path: './logos/onlinecert-45001-fr.png', name: 'ISO 45001:2018 - Français', label: 'Système SMS ISO45001:2018' }
-};
+        function showMessage(text) {
+            const m = document.getElementById('message');
+            m.textContent = text;
+            m.style.display = text ? 'block' : 'none';
+        }
+
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function formatDate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+            if (!m) return '';
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            if (lang() === 'DE') return `${m[3]}.${m[2]}.${m[1]}`;
+            if (lang() === 'EN') return `${m[3]} ${months[parseInt(m[2], 10) - 1]} ${m[1]}`;
+            return `${m[3]}/${m[2]}/${m[1]}`;
+        }
 
         function loadSelectedLogo() {
             const select = document.getElementById('logo-select');
             selectedLogoType = select.value;
             const statusDiv = document.getElementById('logo-status');
             const preview = document.getElementById('logo-preview');
-            
+
             statusDiv.textContent = 'Logo wird geladen...';
             statusDiv.className = 'loading';
             preview.style.display = 'none';
-            
+            document.getElementById('preview-section').classList.remove('show');
+
             logoImage = new Image();
             logoImage.onload = function() {
                 preview.src = logoImage.src;
                 preview.style.display = 'block';
-                statusDiv.textContent = `✅ ${logoConfig[selectedLogoType].name} geladen`;
+                statusDiv.textContent = `✅ ${cfg().name} geladen`;
                 statusDiv.className = '';
                 updateGenerateButton();
+                if (customerMode) generateLogo();
             };
-            
             logoImage.onerror = function() {
-                statusDiv.textContent = `❌ Logo nicht gefunden: ${logoConfig[selectedLogoType].path}`;
+                statusDiv.textContent = `❌ Logo nicht gefunden: ${cfg().path}`;
                 statusDiv.className = '';
                 logoImage = null;
                 updateGenerateButton();
+                if (customerMode) showMessage('Das Logo konnte nicht geladen werden. Bitte wenden Sie sich an QM-Dienstleistungen.');
             };
-            
-            logoImage.src = logoConfig[selectedLogoType].path;
+            logoImage.src = cfg().path;
         }
 
         function updateGenerateButton() {
             const button = document.getElementById('generate-button');
             const url = document.getElementById('validation-url').value.trim();
-            
-            if (logoImage && url) {
+            const valid = document.getElementById('valid-until').value;
+
+            if (logoImage && url && valid) {
                 button.disabled = false;
-                button.textContent = '🔄 Logo mit QR-Code erstellen';
+                button.textContent = '🔄 Logo und Badges erstellen';
             } else {
                 button.disabled = true;
-                if (!logoImage) {
-                    button.textContent = '⚠️ Logo wird geladen...';
-                } else if (!url) {
-                    button.textContent = '⚠️ Bitte URL eingeben';
-                }
+                if (!logoImage) button.textContent = '⚠️ Logo wird geladen...';
+                else if (!url) button.textContent = '⚠️ Bitte URL eingeben';
+                else button.textContent = '⚠️ Bitte „Gültig bis" eingeben';
             }
         }
 
-        function generateLogo() {
-            const urlInput = document.getElementById('validation-url');
-            const url = urlInput.value.trim();
-            
-            if (!logoImage) {
-                alert('Das Logo wird noch geladen.');
-                return;
-            }
-            
-            if (!url) {
-                alert('Bitte geben Sie eine Validierungs-URL ein!');
-                return;
-            }
-            
-            if (!isValidUrl(url)) {
-                alert('Bitte geben Sie eine gültige URL ein!');
-                return;
-            }
-            
-            currentUrl = url;
-            document.getElementById('url-display').textContent = url;
-            
-            generateQRCode(url);
-            
-            setTimeout(() => {
-                createLogoWithQR();
-                document.getElementById('preview-section').classList.add('show');
-            }, 100);
-        }
-        
         function isValidUrl(string) {
             try {
-                new URL(string);
-                return true;
+                const u = new URL(string);
+                return u.protocol === 'https:' || u.protocol === 'http:';
             } catch (_) {
                 return false;
             }
         }
-        
-        function generateQRCode(url) {
-            const qrCanvas = document.getElementById('qr-canvas');
-            const qr = new QRious({
-                element: qrCanvas,
-                value: url,
-                size: 200,
-                background: 'white',
-                foreground: 'black',
-                level: 'M'
-            });
+
+        function generateLogo() {
+            const url = document.getElementById('validation-url').value.trim();
+            const valid = document.getElementById('valid-until').value;
+            showMessage('');
+
+            if (!logoImage) { showMessage('Das Logo wird noch geladen.'); return; }
+            if (!isValidUrl(url)) { showMessage('Bitte eine gültige Validierungs-URL eingeben (beginnt mit https://).'); return; }
+            if (!formatDate(valid)) { showMessage('Bitte das Datum „Gültig bis" eingeben.'); return; }
+
+            currentUrl = url;
+            currentValid = valid;
+            document.getElementById('url-display').textContent = url;
+
+            new QRious({ element: document.getElementById('qr-canvas'), value: url, size: 416, padding: 0, background: 'white', foreground: 'black', level: 'M' });
+
+            createImageB();
+            buildBadges();
+            buildCustomerLink();
+            document.getElementById('preview-section').classList.add('show');
         }
-        
-        function createLogoWithQR() {
+
+        // ---------- Bild (PNG/JPG) im Layout B ----------
+        function createImageB() {
+            const S = 3; // Auflösung 3x für scharfe Darstellung und Druck
             const canvas = document.getElementById('preview-canvas');
             const ctx = canvas.getContext('2d');
-            const selectedLogo = logoConfig[selectedLogoType] || {};
-            
-            // Größen
-            const logoHeight = 100;
-            const logoWidth = (logoImage.width / logoImage.height) * logoHeight;
-            const qrSize = 120;
-            const padding = 25;
-            const labelText = selectedLogo.label || '';
-            const labelFontSize = 24;
-            const labelGap = labelText ? 16 : 0;
-            const labelHeight = labelText ? labelFontSize : 0;
-            const logoBlockHeight = logoHeight + labelGap + labelHeight;
-            const contentHeight = Math.max(logoBlockHeight, qrSize);
-            
-            canvas.width = logoWidth + qrSize + padding * 3;
-            canvas.height = contentHeight + padding * 2;
-            
-            // Weißer Hintergrund
-            ctx.fillStyle = 'white';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            const logoY = padding + (contentHeight - logoBlockHeight) / 2;
+            const t = texts[lang()], c = cfg();
+            const font = "'Segoe UI', Arial, sans-serif";
 
-            // Logo zeichnen
-            ctx.drawImage(logoImage, padding, logoY, logoWidth, logoHeight);
+            const pad = 22, gap = 22, logoW = 220, qr = 104;
+            const logoH = logoW * logoImage.height / logoImage.width;
+            const lines = [
+                { text: c.sys.toUpperCase(),                        font: `700 13px ${font}`, color: '#475569', h: 17, after: 2 },
+                { text: c.norm,                                     font: `800 20px ${font}`, color: '#1b4f94', h: 24, after: 10 },
+                { text: `${t.valid}: ${formatDate(currentValid)}`,  font: `700 14px ${font}`, color: '#1e293b', h: 18, after: 10 },
+                { text: `✓ ${t.scan}`,                              font: `700 13px ${font}`, color: '#1b4f94', h: 17, after: 0 }
+            ];
+            let textW = 0, textH = 0;
+            lines.forEach(l => { ctx.font = l.font; textW = Math.max(textW, ctx.measureText(l.text).width); textH += l.h + l.after; });
+            textW = Math.ceil(textW);
 
-            if (labelText) {
-                ctx.fillStyle = '#1b4f94';
-                ctx.font = `700 ${labelFontSize}px Segoe UI, Tahoma, sans-serif`;
-                ctx.textBaseline = 'top';
-                ctx.fillText(labelText, padding, logoY + logoHeight + labelGap);
-            }
-            
-            // QR-Code zeichnen
-            const qrCanvas = document.getElementById('qr-canvas');
-            const qrX = logoWidth + padding * 2;
-            const qrY = padding + (contentHeight - qrSize) / 2;
-            
-            ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
+            const contentH = Math.max(logoH, textH, qr);
+            const W = pad + logoW + gap + 1 + gap + textW + gap + qr + pad;
+            const H = contentH + pad * 2;
+            canvas.width = Math.round(W * S);
+            canvas.height = Math.round(H * S);
+            canvas.style.width = W + 'px';
+            ctx.setTransform(S, 0, 0, S, 0, 0);
+            ctx.imageSmoothingQuality = 'high';
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            let x = pad;
+            ctx.drawImage(logoImage, x, pad + (contentH - logoH) / 2, logoW, logoH);
+            x += logoW + gap;
+            ctx.fillStyle = '#d5deeb';
+            ctx.fillRect(x, pad, 1, contentH);
+            x += 1 + gap;
+
+            let y = pad + (contentH - textH) / 2;
+            ctx.textBaseline = 'top';
+            lines.forEach(l => { ctx.font = l.font; ctx.fillStyle = l.color; ctx.fillText(l.text, x, y + 1); y += l.h + l.after; });
+            x += textW + gap;
+
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(document.getElementById('qr-canvas'), x, pad + (contentH - qr) / 2, qr, qr);
+            ctx.imageSmoothingEnabled = true;
         }
-        
-        function downloadLogo(format) {
-            const canvas = document.getElementById('preview-canvas');
-            const link = document.createElement('a');
-            
-            const fileName = `OnlineCert_${selectedLogoType}_QR.${format}`;
-            
-            if (format === 'png') {
-                link.download = fileName;
-                link.href = canvas.toDataURL('image/png');
-            } else {
-                link.download = fileName;
-                link.href = canvas.toDataURL('image/jpeg', 0.95);
+
+        // ---------- HTML-Badges ----------
+        function logoDataUri(width) {
+            // Logo schrittweise verkleinern (bessere Qualität), dann als Data-URI einbetten
+            let src = logoImage, w = logoImage.width, h = logoImage.height;
+            const target = width * 2;
+            while (w / 2 > target) {
+                const c = document.createElement('canvas');
+                w = Math.round(w / 2); h = Math.round(h / 2);
+                c.width = w; c.height = h;
+                const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+                src = c;
             }
-            
+            const out = document.createElement('canvas');
+            out.width = target; out.height = Math.round(target * logoImage.height / logoImage.width);
+            const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(src, 0, 0, out.width, out.height);
+            return out.toDataURL('image/png');
+        }
+
+        function qrDataUri() {
+            const c = document.createElement('canvas');
+            new QRious({ element: c, value: currentUrl, size: 208, padding: 0, background: 'white', foreground: 'black', level: 'M' });
+            return c.toDataURL('image/png');
+        }
+
+        function buildBadges() {
+            const t = texts[lang()], c = cfg();
+            const url = esc(currentUrl), valid = esc(formatDate(currentValid));
+            const L = logoDataUri(220), Q = qrDataUri();
+            const F = "font-family:'Segoe UI',Arial,sans-serif;";
+            const box = "max-width:100%;box-sizing:border-box;background:#ffffff;border:1.5px solid #d5deeb;box-shadow:0 2px 14px rgba(27,79,148,.10);text-decoration:none;" + F;
+            const logo = w => `<img src="${L}" alt="Grosser QM-Dienstleistungen" width="${w}" style="width:${w}px;max-width:100%;height:auto;border:0;display:block;">`;
+            const sep = '<span style="width:1px;align-self:stretch;background:#d5deeb;"></span>';
+            const text = `<span style="display:flex;flex-direction:column;min-width:0;">
+    <span style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.04em;text-transform:uppercase;">${esc(c.sys)}</span>
+    <span style="font-size:20px;font-weight:800;color:#1b4f94;margin-bottom:10px;line-height:1.2;">${esc(c.norm)}</span>
+    <span style="font-size:14px;font-weight:700;color:#1e293b;">${esc(t.valid)}: ${valid}</span>
+    <span style="margin-top:10px;font-size:13px;font-weight:700;color:#1b4f94;">✓ ${esc(t.verify)} ↗</span>
+  </span>`;
+            const open = style => `<a href="${url}" target="_blank" rel="noopener" title="${esc(t.title)}" style="${style}${box}">`;
+
+            badgeHtml.A = `<!-- Zertifikats-Badge ${c.norm} – horizontal -->
+${open('display:inline-flex;align-items:center;flex-wrap:wrap;gap:22px;border-radius:16px;padding:18px 26px 18px 22px;')}
+  ${logo(220)}
+  ${sep}
+  ${text}
+</a>`;
+
+            badgeHtml.B = `<!-- Zertifikats-Badge ${c.norm} – horizontal mit QR-Code -->
+${open('display:inline-flex;align-items:center;flex-wrap:wrap;gap:22px;border-radius:16px;padding:18px 22px;')}
+  ${logo(220)}
+  ${sep}
+  ${text}
+  <img src="${Q}" alt="${esc(t.qrAlt)}" width="104" height="104" style="width:104px;height:104px;border:0;display:block;image-rendering:pixelated;">
+</a>`;
+
+            badgeHtml.C = `<!-- Zertifikats-Badge ${c.norm} – kompakt -->
+${open('display:inline-flex;flex-direction:column;align-items:center;text-align:center;width:210px;border-radius:14px;overflow:hidden;')}
+  <span style="display:block;padding:16px 18px 12px;">${logo(170)}</span>
+  <span style="font-size:12px;font-weight:700;color:#475569;letter-spacing:.04em;text-transform:uppercase;">${esc(c.sys)}</span>
+  <span style="font-size:19px;font-weight:800;color:#1b4f94;line-height:1.2;">${esc(c.norm)}</span>
+  <span style="font-size:13px;font-weight:700;color:#1e293b;margin:8px 0 12px;">${esc(t.valid)}: ${valid}</span>
+  <span style="display:block;width:100%;box-sizing:border-box;background:#1b4f94;color:#ffffff;font-size:13px;font-weight:700;padding:9px 8px;">✓ ${esc(t.verify)} ↗</span>
+</a>`;
+
+            ['A', 'B', 'C'].forEach(v => { document.getElementById('stage-' + v).innerHTML = badgeHtml[v]; });
+        }
+
+        // ---------- Downloads ----------
+        function baseName() { return `OnlineCert_${selectedLogoType}`; }
+        const htmlNames = { A: 'Badge_A_horizontal', B: 'Badge_B_horizontal_QR', C: 'Badge_C_kompakt' };
+
+        function saveBlob(blob, name) {
+            const link = document.createElement('a');
+            link.download = name;
+            link.href = URL.createObjectURL(blob);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(link.href), 2000);
         }
-        
-        // Event Listeners
-        document.getElementById('validation-url').addEventListener('input', updateGenerateButton);
-        document.getElementById('validation-url').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                generateLogo();
+
+        function canvasBlob(format) {
+            const canvas = document.getElementById('preview-canvas');
+            return new Promise(resolve => canvas.toBlob(resolve, format === 'png' ? 'image/png' : 'image/jpeg', 0.95));
+        }
+
+        async function downloadLogo(format) {
+            saveBlob(await canvasBlob(format), `${baseName()}_QR.${format}`);
+        }
+
+        function downloadHtml(v) {
+            saveBlob(new Blob([badgeHtml[v]], { type: 'text/html;charset=utf-8' }), `${baseName()}_${htmlNames[v]}.html`);
+        }
+
+        function flash(btn, text) {
+            const old = btn.textContent;
+            btn.textContent = text;
+            setTimeout(() => { btn.textContent = old; }, 1800);
+        }
+
+        async function copyText(text, btn) {
+            try {
+                await navigator.clipboard.writeText(text);
+                flash(btn, '✅ Kopiert');
+            } catch (_) {
+                flash(btn, '⚠️ Kopieren nicht möglich');
             }
+        }
+
+        function copyHtml(v, btn) { copyText(badgeHtml[v], btn); }
+        function copyCustomerLink(btn) { copyText(document.getElementById('customer-link').value, btn); }
+
+        function readmeText() {
+            return [
+                `Zertifikatslogo ${cfg().norm} – Einbauanleitung`,
+                '==================================================',
+                '',
+                'Inhalt dieses Pakets',
+                `- ${baseName()}_QR.png / .jpg : Logo mit QR-Code als Bild (E-Mail-Signatur, Briefpapier, Angebote, Druck)`,
+                `- ${baseName()}_${htmlNames.A}.html : HTML-Badge horizontal`,
+                `- ${baseName()}_${htmlNames.B}.html : HTML-Badge horizontal mit QR-Code`,
+                `- ${baseName()}_${htmlNames.C}.html : HTML-Badge kompakt (Footer / Seitenleiste)`,
+                '',
+                'HTML-Badge auf der Homepage einbauen',
+                '1. Gewünschte .html-Datei mit einem Texteditor öffnen (Rechtsklick > Öffnen mit > Editor).',
+                '2. Den gesamten Inhalt kopieren.',
+                '3. Auf der Website einen HTML-Block einfügen und den Code hineinkopieren:',
+                '   WordPress: Block "Individuelles HTML" | Elementor: Widget "HTML" | Wix: "HTML einbetten" | Jimdo: "Widget/HTML"',
+                '4. Speichern. Ein Klick auf das Badge öffnet die Validierungsseite des Zertifikats.',
+                '',
+                'Hinweise',
+                '- Das Badge kommt ohne JavaScript und ohne externe Dateien aus; das Logo ist eingebettet.',
+                '- Zum Ansehen genügt ein Doppelklick auf die .html-Datei (öffnet im Browser).',
+                '- Farben, Proportionen und Texte des Logos bitte nicht verändern.',
+                `- Das Logo darf nur bis zum Ablauf des Zertifikats verwendet werden (gültig bis ${formatDate(currentValid)}).`,
+                '  Nach der Verlängerung erhalten Sie ein neues Paket.',
+                '',
+                'Validierungslink',
+                currentUrl,
+                '',
+                'QM-Dienstleistungen Grosser · Simonstr. 14 · 90763 Fürth'
+            ].join('\r\n');
+        }
+
+        async function downloadZip() {
+            const zip = new JSZip();
+            zip.file(`${baseName()}_QR.png`, await canvasBlob('png'));
+            zip.file(`${baseName()}_QR.jpg`, await canvasBlob('jpg'));
+            ['A', 'B', 'C'].forEach(v => zip.file(`${baseName()}_${htmlNames[v]}.html`, badgeHtml[v]));
+            zip.file('Einbauanleitung.txt', '﻿' + readmeText());
+            saveBlob(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `Zertifikatslogo_${selectedLogoType}.zip`);
+        }
+
+        // ---------- Kundenlink ----------
+        function buildCustomerLink() {
+            const p = new URLSearchParams({ kunde: '1', logo: selectedLogoType, bis: currentValid, url: currentUrl });
+            document.getElementById('customer-link').value = `${location.origin}${location.pathname}?${p.toString()}`;
+        }
+
+        function initFromParams() {
+            const p = new URLSearchParams(location.search);
+            const logo = p.get('logo'), bis = p.get('bis'), url = p.get('url');
+            if (logo && logoConfig[logo]) document.getElementById('logo-select').value = logo;
+            if (bis && /^\d{4}-\d{2}-\d{2}$/.test(bis)) document.getElementById('valid-until').value = bis;
+            if (url && isValidUrl(url)) document.getElementById('validation-url').value = url;
+
+            if (p.get('kunde') === '1') {
+                const complete = logo && logoConfig[logo] && bis && /^\d{4}-\d{2}-\d{2}$/.test(bis) && url && isValidUrl(url);
+                customerMode = true;
+                document.getElementById('editor').style.display = 'none';
+                document.getElementById('customer-link-box').style.display = 'none';
+                document.getElementById('page-title').textContent = '🏆 Ihr Zertifikatslogo';
+                document.getElementById('page-sub').textContent = 'Logo und HTML-Badges zum Herunterladen';
+                if (!complete) {
+                    customerMode = false;
+                    showMessage('Dieser Link ist unvollständig. Bitte wenden Sie sich an QM-Dienstleistungen.');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        document.getElementById('validation-url').addEventListener('input', updateGenerateButton);
+        document.getElementById('valid-until').addEventListener('input', updateGenerateButton);
+        document.getElementById('validation-url').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') generateLogo();
         });
-        
-        // Beim Laden
+
         window.onload = function() {
-            loadSelectedLogo();
+            if (initFromParams()) loadSelectedLogo();
         };
     </script>
 </body>
