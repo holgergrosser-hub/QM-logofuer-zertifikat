@@ -308,7 +308,7 @@
                     <button class="download-btn" style="margin:10px 6px 0 0;" onclick="openMail()">✉️ E-Mail in Gmail öffnen</button>
                     <button class="download-btn copy-btn" style="margin:10px 6px 0 0;" onclick="copyCustomerLink(this)">📋 Kundenlink kopieren</button>
                     <button class="download-btn copy-btn" style="margin:10px 0 0 0;" onclick="copyMailText(this)">📋 Mailtext kopieren</button>
-                    <div class="example" style="margin-top:10px;">Die Mail enthält den Link und bittet um die Freigabe fürs Register. Die Antwort vermerken Sie von Hand.</div>
+                    <div class="example" style="margin-top:10px;">Die Mail enthält den Link und bittet um die Freigabe als Referenz auf qm-guru.de. Die Antwort vermerken Sie von Hand.</div>
                 </div>
             </div>
         </div>
@@ -363,7 +363,8 @@
             phoneLink: '+4915792316673',
             email: 'holger.grosser@iso9001.info',
             gmailAccount: 'holger.grosser@iso9001.info',
-            privacy: 'https://qm-guru.de/sonstiges/datenschutz/',
+            privacy: 'https://qm-guru.de/impressum/datenschutzerklarung/',
+            references: 'https://qm-guru.de/referenzen/',
             imprint: 'https://qm-guru.de/impressum/'
         };
 
@@ -459,7 +460,9 @@
         }
 
         function generateLogo() {
-            const url = document.getElementById('validation-url').value.trim();
+            const urlField = document.getElementById('validation-url');
+            const url = unwrapUrl(urlField.value.trim());
+            if (url !== urlField.value.trim()) urlField.value = url;
             const valid = document.getElementById('valid-until').value;
             showMessage('');
 
@@ -639,24 +642,28 @@ ${open('display:inline-flex;flex-direction:column;align-items:center;text-align:
         }
 
         function copyHtml(v, btn) { copyText(badgeHtml[v], btn); }
-        function mailSubject() { return `Ihr Zertifikatslogo ${cfg().norm} zum Herunterladen`; }
+        function mailSubject() { return `Ihr Zertifikatslogo ${cfg().norm} – jetzt herunterladen`; }
 
         function mailBody() {
             return [
                 'Guten Tag,',
                 '',
-                `herzlichen Glückwunsch zum Zertifikat ${cfg().norm}. Ihr Zertifikatslogo steht für Sie bereit – als Bild (PNG/JPG) und als HTML-Badge für Ihre Website, alles zusammen in einem ZIP-Paket:`,
+                `herzlichen Glückwunsch zur bestandenen Zertifizierung nach ${cfg().norm}!`,
+                '',
+                'Ihr Zertifikatslogo liegt für Sie bereit – als Bild (PNG/JPG) für E-Mail-Signatur, Briefpapier und Angebote sowie als HTML-Badge für Ihre Website. Alles zusammen in einem ZIP-Paket, die Einbauanleitung liegt bei:',
                 '',
                 document.getElementById('customer-link').value,
                 '',
-                `Das Logo ist gültig bis ${formatDate(currentValid)}. Die Einbauanleitung liegt dem Paket bei.`,
+                `Ihr Zertifikat ist gültig bis ${formatDate(currentValid)}. Über das Logo kann jeder Besucher Ihrer Website die Echtheit mit einem Klick prüfen.`,
                 '',
-                'Eine Bitte: Dürfen wir Ihr Unternehmen in unser öffentliches Register der zertifizierten Unternehmen aufnehmen (Firma, Ort, Norm, Gültigkeit und Link auf Ihre Website)? Antworten Sie dafür einfach kurz mit „Ja" auf diese Mail.',
+                'Eine Bitte: Dürfen wir Ihr Unternehmen als Referenz auf unserer Website zeigen?',
+                profile.references,
                 '',
-                'Die Freigabe ist freiwillig und jederzeit widerrufbar.',
-                `Datenschutz: ${profile.privacy}`,
+                'Veröffentlicht würden Firma, Ort, Norm, Gültigkeit, eine kurze Beschreibung Ihres Unternehmens und ein Link auf Ihre Website – also auch ein Stück Sichtbarkeit für Sie. Den Text erhalten Sie vorab zur Durchsicht. Wenn Sie einverstanden sind, antworten Sie einfach mit „Ja" auf diese Mail.',
                 '',
-                'Mit freundlichen Grüßen',
+                `Die Freigabe ist freiwillig und jederzeit widerrufbar. Datenschutz: ${profile.privacy}`,
+                '',
+                'Freundliche Grüße',
                 profile.name,
                 `QM-Dienstleistungen · ${profile.contact}`,
                 `${profile.phone} · ${profile.email}`
@@ -720,14 +727,34 @@ ${open('display:inline-flex;flex-direction:column;align-items:center;text-align:
         }
 
         // ---------- Kundenlink ----------
+        const VB_PREFIX = 'https://www.virtualbadge.io/certificate-validator?credential=';
+
+        // Wurde versehentlich ein Kundenlink dieses Tools eingefügt, den eigentlichen Validierungslink herausholen
+        function unwrapUrl(value) {
+            for (let i = 0; i < 5; i++) {
+                let u;
+                try { u = new URL(value); } catch (_) { return value; }
+                if (u.searchParams.get('kunde') !== '1') return value;
+                if (u.searchParams.get('vb')) return VB_PREFIX + u.searchParams.get('vb');
+                if (!u.searchParams.get('url')) return value;
+                value = u.searchParams.get('url');
+            }
+            return value;
+        }
+
         function buildCustomerLink() {
-            const p = new URLSearchParams({ kunde: '1', logo: selectedLogoType, bis: currentValid, url: currentUrl });
+            const p = new URLSearchParams({ kunde: '1', logo: selectedLogoType, bis: currentValid });
+            // virtualbadge-Links kurz halten: nur die Kennung statt der ganzen kodierten Adresse
+            if (currentUrl.startsWith(VB_PREFIX) && /^[\w-]+$/.test(currentUrl.slice(VB_PREFIX.length))) p.set('vb', currentUrl.slice(VB_PREFIX.length));
+            else p.set('url', currentUrl);
             document.getElementById('customer-link').value = `${location.origin}${location.pathname}?${p.toString()}`;
         }
 
         function initFromParams() {
             const p = new URLSearchParams(location.search);
-            const logo = p.get('logo'), bis = p.get('bis'), url = p.get('url');
+            const logo = p.get('logo'), bis = p.get('bis');
+            const vb = p.get('vb');
+            const url = unwrapUrl(vb && /^[\w-]+$/.test(vb) ? VB_PREFIX + vb : (p.get('url') || ''));
             if (logo && logoConfig[logo]) document.getElementById('logo-select').value = logo;
             if (bis && /^\d{4}-\d{2}-\d{2}$/.test(bis)) document.getElementById('valid-until').value = bis;
             if (url && isValidUrl(url)) document.getElementById('validation-url').value = url;
