@@ -194,6 +194,8 @@
         .profile-links a:hover { background: #eef4ff; }
         .profile-contact { font-size: 13px; opacity: 0.92; margin-top: 12px; }
         .profile-contact a { color: #fff; }
+        .legal { text-align: center; font-size: 13px; color: #64748b; padding: 0 20px 26px; }
+        .legal a { color: #1b4f94; }
     </style>
 </head>
 <body>
@@ -251,6 +253,12 @@
                     <div class="example">Ablaufdatum des Zertifikats – erscheint auf Bild und HTML-Badge.</div>
                 </div>
 
+                <div class="step">
+                    <h4>✉️ Schritt 4: E-Mail des Kunden (optional)</h4>
+                    <input type="text" id="f-email" maxlength="200" placeholder="kontakt@kunde.de" autocomplete="off">
+                    <div class="example">Wird nirgends gespeichert – dient nur dazu, die fertige Mail mit dem Kundenlink zu öffnen.</div>
+                </div>
+
                 <button class="generate-btn" onclick="generateLogo()" id="generate-button">🔄 Logo und Badges erstellen</button>
             </div>
 
@@ -297,10 +305,14 @@
                     <h4>✉️ Link für den Kunden</h4>
                     <div class="example" style="margin-bottom:10px;">Der Kunde öffnet diesen Link und lädt sein Paket selbst herunter – ohne etwas eingeben zu müssen.</div>
                     <input type="text" id="customer-link" readonly onclick="this.select()">
-                    <button class="download-btn copy-btn" style="margin:10px 0 0 0;" onclick="copyCustomerLink(this)">📋 Kundenlink kopieren</button>
+                    <button class="download-btn" style="margin:10px 6px 0 0;" onclick="openMail()">✉️ E-Mail an Kunden öffnen</button>
+                    <button class="download-btn copy-btn" style="margin:10px 6px 0 0;" onclick="copyCustomerLink(this)">📋 Kundenlink kopieren</button>
+                    <button class="download-btn copy-btn" style="margin:10px 0 0 0;" onclick="copyMailText(this)">📋 Mailtext kopieren</button>
+                    <div class="example" style="margin-top:10px;">Die Mail enthält den Link und bittet um die Freigabe fürs Register. Die Antwort vermerken Sie von Hand.</div>
                 </div>
             </div>
         </div>
+        <div class="legal" id="legal"></div>
     </div>
 
     <canvas id="qr-canvas" style="display: none;"></canvas>
@@ -349,7 +361,9 @@
             contact: 'Simonstr. 14 · 90763 Fürth',
             phone: '+49 1579 2316673',
             phoneLink: '+4915792316673',
-            email: 'holger.grosser@iso9001.info'
+            email: 'holger.grosser@iso9001.info',
+            privacy: 'https://qm-guru.de/sonstiges/datenschutz/',
+            imprint: 'https://qm-guru.de/impressum/'
         };
 
         function renderProfile() {
@@ -462,6 +476,7 @@
             buildBadges();
             buildCustomerLink();
             document.getElementById('preview-section').classList.add('show');
+
         }
 
         // ---------- Bild (PNG/JPG) im Layout B ----------
@@ -623,6 +638,39 @@ ${open('display:inline-flex;flex-direction:column;align-items:center;text-align:
         }
 
         function copyHtml(v, btn) { copyText(badgeHtml[v], btn); }
+        function mailSubject() { return `Ihr Zertifikatslogo ${cfg().norm} zum Herunterladen`; }
+
+        function mailBody() {
+            return [
+                'Guten Tag,',
+                '',
+                `herzlichen Glückwunsch zum Zertifikat ${cfg().norm}. Ihr Zertifikatslogo steht für Sie bereit – als Bild (PNG/JPG) und als HTML-Badge für Ihre Website, alles zusammen in einem ZIP-Paket:`,
+                '',
+                document.getElementById('customer-link').value,
+                '',
+                `Das Logo ist gültig bis ${formatDate(currentValid)}. Die Einbauanleitung liegt dem Paket bei.`,
+                '',
+                'Eine Bitte: Dürfen wir Ihr Unternehmen in unser öffentliches Register der zertifizierten Unternehmen aufnehmen (Firma, Ort, Norm, Gültigkeit und Link auf Ihre Website)? Antworten Sie dafür einfach kurz mit „Ja" auf diese Mail.',
+                '',
+                'Die Freigabe ist freiwillig und jederzeit widerrufbar.',
+                `Datenschutz: ${profile.privacy}`,
+                '',
+                'Mit freundlichen Grüßen',
+                profile.name,
+                `QM-Dienstleistungen · ${profile.contact}`,
+                `${profile.phone} · ${profile.email}`
+            ].join('\r\n');
+        }
+
+        function openMail() {
+            const to = document.getElementById('f-email').value.trim();
+            if (to && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) { showMessage('Die E-Mail-Adresse sieht nicht richtig aus.'); return; }
+            showMessage('');
+            location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(mailSubject())}&body=${encodeURIComponent(mailBody())}`;
+        }
+
+        function copyMailText(btn) { copyText(mailBody(), btn); }
+
         function copyCustomerLink(btn) { copyText(document.getElementById('customer-link').value, btn); }
 
         function readmeText() {
@@ -701,6 +749,9 @@ ${open('display:inline-flex;flex-direction:column;align-items:center;text-align:
         document.getElementById('validation-url').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') generateLogo();
         });
+
+        document.getElementById('legal').innerHTML =
+            `<a href="${esc(profile.privacy)}" target="_blank" rel="noopener">Datenschutz</a> · <a href="${esc(profile.imprint)}" target="_blank" rel="noopener">Impressum</a>`;
 
         window.onload = function() {
             if (initFromParams()) loadSelectedLogo();
